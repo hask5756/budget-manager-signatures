@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Signature électronique</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 800px;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      padding: 30px;
+      text-align: center;
+      color: white;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      font-size: 16px;
+      opacity: 0.9;
+    }
+
+    .content {
+      padding: 30px;
+    }
+
+    .info-card {
+      background: #f8f9fa;
+      border-left: 4px solid #6366f1;
+      padding: 20px;
+      margin-bottom: 25px;
+      border-radius: 8px;
+    }
+
+    .info-card h2 {
+      font-size: 18px;
+      color: #1f2937;
+      margin-bottom: 12px;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
+    }
+
+    .info-label {
+      font-weight: 600;
+      color: #6b7280;
+    }
+
+    .info-value {
+      color: #1f2937;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: all 0.3s;
+    }
+
+    .form-group input:focus {
+      outline: none;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .signature-section {
+      margin-top: 30px;
+    }
+
+    .signature-section h3 {
+      font-size: 18px;
+      color: #1f2937;
+      margin-bottom: 12px;
+    }
+
+    .canvas-container {
+      border: 3px dashed #d1d5db;
+      border-radius: 12px;
+      background: #f9fafb;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    #signatureCanvas {
+      border: 2px solid #6366f1;
+      border-radius: 8px;
+      background: white;
+      cursor: crosshair;
+      touch-action: none;
+      max-width: 100%;
+    }
+
+    .canvas-hint {
+      color: #6b7280;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-clear {
+      background: #f3f4f6;
+      color: #374151;
+    }
+
+    .btn-clear:hover {
+      background: #e5e7eb;
+    }
+
+    .btn-submit {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      color: white;
+    }
+
+    .btn-submit:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .legal-notice {
+      background: #fef3c7;
+      border-left: 4px solid #f59e0b;
+      padding: 16px;
+      margin-top: 25px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #78350f;
+    }
+
+    .pdf-preview {
+      margin-bottom: 25px;
+    }
+
+    .pdf-preview iframe {
+      width: 100%;
+      height: 500px;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+    }
+
+    .loader {
+      display: none;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .loader.active {
+      display: block;
+    }
+
+    .spinner {
+      border: 4px solid #f3f4f6;
+      border-top: 4px solid #6366f1;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 10px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .error-message {
+      background: #fef2f2;
+      border-left: 4px solid #ef4444;
+      padding: 16px;
+      border-radius: 8px;
+      color: #991b1b;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 600px) {
+      .header h1 {
+        font-size: 22px;
+      }
+
+      .content {
+        padding: 20px;
+      }
+
+      .button-group {
+        flex-direction: column;
+      }
+
+      #signatureCanvas {
+        width: 100%;
+        height: 150px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📝 Signature Électronique</h1>
+      <p>Signez votre document en toute sécurité</p>
+    </div>
+
+    <div class="content" id="appContent">
+      <!-- Loader initial -->
+      <div class="loader active" id="initialLoader">
+        <div class="spinner"></div>
+        <p>Chargement des informations...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Configuration Supabase
+    const SUPABASE_URL = 'https://dsascpfvvgaswsghatjf.supabase.co';
+
+    // Récupérer le token depuis l'URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get('token');
+
+    // Variables globales
+    let canvas, ctx, clearBtn, submitBtn, form, loader;
+    let isDrawing = false;
+    let hasDrawn = false;
+    let signatureData = null;
+
+    // Charger les données au démarrage
+    if (!token) {
+      showError('Token manquant dans l\'URL');
+    } else {
+      loadSignatureData();
+    }
+
+    async function loadSignatureData() {
+      try {
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/get-signature-data?token=${token}`);
+        const result = await response.json();
+
+        if (!result.success) {
+          showError(result.error || 'Erreur lors du chargement des données');
+          return;
+        }
+
+        signatureData = result.data;
+        renderSignatureForm();
+      } catch (error) {
+        console.error('Erreur:', error);
+        showError('Erreur de connexion au serveur');
+      }
+    }
+
+    function renderSignatureForm() {
+      const documentTypeLabel = signatureData.documentType === 'invoice' ? 'Facture' : 'Devis';
+
+      document.getElementById('appContent').innerHTML = `
+        <!-- Informations du document -->
+        <div class="info-card">
+          <h2>Informations du document</h2>
+          <div class="info-row">
+            <span class="info-label">Type :</span>
+            <span class="info-value">${documentTypeLabel}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Numéro :</span>
+            <span class="info-value">${signatureData.documentNumber}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Valide jusqu'au :</span>
+            <span class="info-value">${signatureData.expiresAt}</span>
+          </div>
+        </div>
+
+        ${signatureData.pdfUrl ? `
+        <!-- Aperçu du PDF -->
+        <div class="pdf-preview">
+          <h3 style="margin-bottom: 12px; color: #1f2937;">Aperçu du document</h3>
+          <iframe src="${signatureData.pdfUrl}" title="Aperçu du document"></iframe>
+        </div>
+        ` : ''}
+
+        <!-- Formulaire -->
+        <form id="signatureForm">
+          <div class="form-group">
+            <label for="clientName">Nom complet *</label>
+            <input
+              type="text"
+              id="clientName"
+              name="clientName"
+              value="${signatureData.clientName}"
+              required
+              placeholder="Jean Dupont"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="clientEmail">Email ${signatureData.clientEmail ? '' : '(optionnel)'}</label>
+            <input
+              type="email"
+              id="clientEmail"
+              name="clientEmail"
+              value="${signatureData.clientEmail}"
+              placeholder="jean.dupont@example.com"
+            />
+          </div>
+
+          <!-- Signature -->
+          <div class="signature-section">
+            <h3>Votre signature *</h3>
+            <div class="canvas-container">
+              <canvas id="signatureCanvas" width="700" height="200"></canvas>
+              <p class="canvas-hint">Dessinez votre signature ci-dessus</p>
+            </div>
+          </div>
+
+          <!-- Boutons -->
+          <div class="button-group">
+            <button type="button" class="btn btn-clear" id="clearBtn">
+              🗑️ Effacer
+            </button>
+            <button type="submit" class="btn btn-submit" id="submitBtn">
+              ✅ Valider la signature
+            </button>
+          </div>
+        </form>
+
+        <!-- Loader -->
+        <div class="loader" id="loader">
+          <div class="spinner"></div>
+          <p>Envoi de votre signature en cours...</p>
+        </div>
+
+        <!-- Notice légale -->
+        <div class="legal-notice">
+          ⚖️ <strong>Conformité eIDAS :</strong> Votre signature électronique a la même valeur juridique qu'une signature manuscrite (Règlement UE n°910/2014). Vos données sont sécurisées et chiffrées.
+        </div>
+      `;
+
+      initializeCanvas();
+    }
+
+    function initializeCanvas() {
+      canvas = document.getElementById('signatureCanvas');
+      ctx = canvas.getContext('2d');
+      clearBtn = document.getElementById('clearBtn');
+      submitBtn = document.getElementById('submitBtn');
+      form = document.getElementById('signatureForm');
+      loader = document.getElementById('loader');
+
+      // Configuration du canvas
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Gestion du dessin (souris)
+      canvas.addEventListener('mousedown', startDrawing);
+      canvas.addEventListener('mousemove', draw);
+      canvas.addEventListener('mouseup', stopDrawing);
+      canvas.addEventListener('mouseout', stopDrawing);
+
+      // Gestion du dessin (tactile)
+      canvas.addEventListener('touchstart', handleTouchStart);
+      canvas.addEventListener('touchmove', handleTouchMove);
+      canvas.addEventListener('touchend', stopDrawing);
+
+      // Effacer la signature
+      clearBtn.addEventListener('click', () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasDrawn = false;
+      });
+
+      // Soumettre le formulaire
+      form.addEventListener('submit', handleSubmit);
+    }
+
+    function startDrawing(e) {
+      isDrawing = true;
+      const rect = canvas.getBoundingClientRect();
+      ctx.beginPath();
+      ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      hasDrawn = true;
+      const rect = canvas.getBoundingClientRect();
+      ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+      ctx.stroke();
+    }
+
+    function handleTouchStart(e) {
+      e.preventDefault();
+      isDrawing = true;
+      const rect = canvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      ctx.beginPath();
+      ctx.moveTo(touch.clientX - rect.left, touch.clientY - rect.top);
+    }
+
+    function handleTouchMove(e) {
+      e.preventDefault();
+      if (!isDrawing) return;
+      hasDrawn = true;
+      const rect = canvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      ctx.lineTo(touch.clientX - rect.left, touch.clientY - rect.top);
+      ctx.stroke();
+    }
+
+    function stopDrawing() {
+      isDrawing = false;
+    }
+
+    async function handleSubmit(e) {
+      e.preventDefault();
+
+      // Vérifier que la signature est dessinée
+      if (!hasDrawn) {
+        alert('⚠️ Veuillez dessiner votre signature avant de valider.');
+        return;
+      }
+
+      // Désactiver le bouton et afficher le loader
+      submitBtn.disabled = true;
+      loader.classList.add('active');
+      form.style.display = 'none';
+
+      try {
+        // Convertir le canvas en base64
+        const signatureDataUrl = canvas.toDataURL('image/png');
+        const signatureBase64 = signatureDataUrl.split(',')[1];
+
+        // Récupérer les données du formulaire
+        const formData = {
+          token: token,
+          clientName: document.getElementById('clientName').value,
+          clientEmail: document.getElementById('clientEmail').value,
+          signatureImage: signatureBase64,
+        };
+
+        // Envoyer la signature à l'Edge Function process-signature
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/process-signature`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(formData),
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showSuccess();
+        } else {
+          throw new Error(result.error || 'Erreur lors de l\'envoi');
+        }
+      } catch (error) {
+        console.error('Erreur:', error);
+        loader.classList.remove('active');
+        form.style.display = 'block';
+        submitBtn.disabled = false;
+        alert('❌ Erreur lors de l\'envoi de la signature. Veuillez réessayer.');
+      }
+    }
+
+    function showSuccess() {
+      document.getElementById('appContent').innerHTML = `
+        <div class="info-card" style="text-align: center;">
+          <h2 style="color: #059669; margin-bottom: 15px; font-size: 24px;">✅ Signature enregistrée</h2>
+          <p style="color: #6b7280; margin-bottom: 20px; font-size: 16px;">
+            Le document <strong>${signatureData.documentNumber}</strong> a été signé électroniquement.
+            Le professionnel recevra une notification.
+          </p>
+          <p style="color: #9ca3af; font-size: 14px;">
+            Vous pouvez fermer cette page en toute sécurité.
+          </p>
+        </div>
+      `;
+    }
+
+    function showError(message) {
+      document.getElementById('appContent').innerHTML = `
+        <div class="error-message">
+          <h3 style="margin-bottom: 10px;">❌ Erreur</h3>
+          <p>${message}</p>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
